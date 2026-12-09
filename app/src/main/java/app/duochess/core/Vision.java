@@ -246,7 +246,17 @@ public final class Vision {
         if (ys == null) return null;
         if (Math.abs(xs[1] - ys[1]) > 0.04f * xs[1]) return null;
         BoardGeom g = new BoardGeom(xs[0], ys[0], (xs[1] + ys[1]) / 2f);
-        return looksLikeBoard(f, g) ? g : null;
+        return alignRows(f, g);
+    }
+
+    /** A strip of UI above or below the board can look like an eighth square to scanLine. */
+    static BoardGeom alignRows(Frame f, BoardGeom guess) {
+        if (looksLikeBoard(f, guess)) return guess;
+        for (int offset : new int[]{1, -1}) {
+            BoardGeom g = new BoardGeom(guess.x0, guess.y0 + offset * guess.sq, guess.sq);
+            if (looksLikeBoard(f, g)) return g;
+        }
+        return null;
     }
 
     /** Board edge and square size along one axis: {edge, square size}, or null. */
@@ -304,7 +314,20 @@ public final class Vision {
         for (int i = 0; i < 64; i++) {
             if (diff(ring[i], mean[((i >> 3) + (i & 7)) & 1]) <= 45) ok++;
         }
-        return ok >= 48;
+        return ok >= 48 && hasAlternatingPairs(ring, 0, mean) && hasAlternatingPairs(ring, 7, mean);
+    }
+
+    /** Require two intact light/dark pairs on each outer rank, even on low-contrast themes. */
+    private static boolean hasAlternatingPairs(int[] ring, int row, int[] mean) {
+        int first = mean[row & 1], second = mean[1 - (row & 1)];
+        int pairs = 0;
+        for (int col = 0; col < 8; col += 2) {
+            int a = ring[row * 8 + col], b = ring[row * 8 + col + 1];
+            if (diff(a, first) <= 45 && diff(b, second) <= 45
+                    && diff(a, first) < diff(a, second) && diff(b, second) < diff(b, first)
+                    && diff(a, b) >= ALT_DIFF) pairs++;
+        }
+        return pairs >= 2;
     }
 
     /** Checks that the board at g shows the starting position (allowing one move). */

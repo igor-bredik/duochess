@@ -304,10 +304,8 @@ public final class Tracker {
             if (geom != null) known.add(geom);
             known.addAll(boards);
             for (BoardGeom k : known) {
-                if (Vision.looksLikeBoard(f, k)) {
-                    g = k;
-                    break;
-                }
+                g = Vision.alignRows(f, k);
+                if (g != null) break;
             }
         }
         if (g == null) {
